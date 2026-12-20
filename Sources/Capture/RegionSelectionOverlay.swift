@@ -82,7 +82,8 @@ final class RegionSelectionOverlay {
             window.hasShadow = false
             window.ignoresMouseEvents = false
             window.acceptsMouseMovedEvents = true
-            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenPrimary]
+            // fullScreenAuxiliary lets the overlay appear over another app's full-screen Space.
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
             let previousRegion = (controlScreen == nil && AppPreferences.preselectPreviousRegion ? AppPreferences.lastRegionRect : nil)
                 .flatMap { screen.frame.contains($0) ? RegionGeometry.localRect(global: $0, screenFrame: screen.frame) : nil }
