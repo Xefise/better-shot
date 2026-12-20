@@ -72,7 +72,7 @@ final class RegionSelectionOverlay {
         for screen in controlScreen.map({ [$0] }) ?? NSScreen.screens {
             let window = OverlayWindow(
                 contentRect: screen.frame,
-                styleMask: .borderless,
+                styleMask: [.borderless, .nonactivatingPanel],
                 backing: .buffered,
                 defer: false
             )
@@ -82,8 +82,9 @@ final class RegionSelectionOverlay {
             window.hasShadow = false
             window.ignoresMouseEvents = false
             window.acceptsMouseMovedEvents = true
-            // fullScreenAuxiliary lets the overlay appear over another app's full-screen Space.
+            // With a Dock icon, only a non-activating panel may join another app's full-screen Space.
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            window.hidesOnDeactivate = false
 
             let previousRegion = (controlScreen == nil && AppPreferences.preselectPreviousRegion ? AppPreferences.lastRegionRect : nil)
                 .flatMap { screen.frame.contains($0) ? RegionGeometry.localRect(global: $0, screenFrame: screen.frame) : nil }
@@ -160,7 +161,7 @@ final class RegionSelectionOverlay {
 
 // MARK: - Overlay Window (prevents AppKit cursor resets)
 
-private final class OverlayWindow: NSWindow {
+private final class OverlayWindow: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
 

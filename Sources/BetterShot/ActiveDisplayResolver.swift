@@ -64,6 +64,26 @@ enum ActiveDisplayResolver {
         return position + 1
     }
 
+    /// macOS has no public Space API; another app's window covering the whole display,
+    /// menu bar area included, is the visible sign of a full-screen Space.
+    static func isShowingOtherAppFullScreen(on screen: NSScreen?) -> Bool {
+        guard let screen, let displayID = displayID(for: screen),
+              let windowList = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
+            return false
+        }
+        let displayBounds = CGDisplayBounds(displayID)
+
+        return windowList.contains { windowInfo in
+            guard (windowInfo[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value != getpid(),
+                  (windowInfo[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+                  let boundsDictionary = windowInfo[kCGWindowBounds as String] as? NSDictionary,
+                  let windowBounds = CGRect(dictionaryRepresentation: boundsDictionary) else {
+                return false
+            }
+            return windowBounds.integral == displayBounds.integral
+        }
+    }
+
     private static func screenContainingMouse() -> NSScreen? {
         screen(containing: NSEvent.mouseLocation)
     }

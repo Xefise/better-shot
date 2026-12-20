@@ -282,11 +282,21 @@ private struct EditorFullScreenModifier: ViewModifier {
         content.windowFullScreenEnabled().onWindowChange { window in
             guard let window, !didConfigure else { return }
             didConfigure = true
-            pendingFullScreenWindow = AppPreferences.editorOpensFullScreen ? window.windowNumber : nil
+            // Checked before activation: activating could switch away from the full-screen Space.
+            let joinsFullScreenSpace = ActiveDisplayResolver.isShowingOtherAppFullScreen(
+                on: ActiveDisplayResolver.activeScreen(preferPointer: true)
+            )
+            pendingFullScreenWindow = AppPreferences.editorOpensFullScreen && !joinsFullScreenSpace
+                ? window.windowNumber : nil
+            if joinsFullScreenSpace { Self.joinActiveFullScreenSpace(window) }
             DispatchQueue.main.async {
                 // SwiftUI finishes applying scene behavior after view attachment.
-                window.collectionBehavior.remove([.fullScreenNone, .fullScreenAuxiliary])
-                window.collectionBehavior.insert(.fullScreenPrimary)
+                if joinsFullScreenSpace {
+                    Self.joinActiveFullScreenSpace(window)
+                } else {
+                    window.collectionBehavior.remove([.fullScreenNone, .fullScreenAuxiliary])
+                    window.collectionBehavior.insert(.fullScreenPrimary)
+                }
                 // Overlay/tray actions can create a scene before its window has focus.
                 window.makeKeyAndOrderFront(nil)
                 NSApp.activate(ignoringOtherApps: true)
@@ -299,6 +309,12 @@ private struct EditorFullScreenModifier: ViewModifier {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             enterFullScreenIfReady()
         }
+    }
+
+    /// A primary full-screen window cannot share another app's full-screen Space.
+    private static func joinActiveFullScreenSpace(_ window: NSWindow) {
+        window.collectionBehavior.remove([.fullScreenPrimary, .fullScreenNone])
+        window.collectionBehavior.insert([.fullScreenAuxiliary, .moveToActiveSpace])
     }
 
     private func enterFullScreenIfReady() {
