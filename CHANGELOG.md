@@ -5,6 +5,12 @@ All notable changes to Better Shot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Region screenshots work over full-screen apps.** With BetterShot's own area selector, a region screenshot taken while another app was in full screen showed no selector and captured nothing. The selector now appears over full-screen apps, as the capture deck and other floating panels already did.
+
 ## [0.5.9] - 2026-10-11
 
 ### Added
